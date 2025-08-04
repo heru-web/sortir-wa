@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Extractor Kontak</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      textarea,
+      pre {
+        width: 100%;
+        padding: 10px;
+        font-family: monospace;
+        font-size: 14px;
+        box-sizing: border-box;
+      }
+      textarea {
+        height: 200px;
+      }
+      pre {
+        background: #f4f4f4;
+        border: 1px solid #ccc;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        min-height: 150px;
+      }
+      button {
+        margin: 6px 6px 6px 0;
+        padding: 8px 14px;
+        cursor: pointer;
+      }
+      #count {
+        margin-top: 10px;
+        font-weight: bold;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="index.html"><span>🏠</span> Beranda</a>
+    <h2>📋 Extractor Kontak: Nama = Nomor</h2>
+
+    <textarea id="inputText" placeholder="Tempelkan data di sini..."></textarea
+    ><br />
+    <button onclick="extractContacts()">Ekstrak</button>
+    <button onclick="copyOutput()">📋 Copy Semua</button>
+    <button onclick="copyUserOnly()">📋 Copy Hanya 'User...'</button>
+    <button onclick="copyNonUser()">📋 Copy Bukan 'User...'</button>
+    <button onclick="copyUserNumbersOnly()">📋 Copy Nomor Saja (User)</button>
+
+    <div id="count"></div>
+
+    <h3>Hasil Output:</h3>
+    <pre id="output"></pre>
+
+    <script>
+      let outputList = [];
+      let userOnly = [];
+      let nonUser = [];
+
+      function extractContacts() {
+        const text = document.getElementById("inputText").value;
+        const lines = text.split("\n");
+        outputList = [];
+        userOnly = [];
+        nonUser = [];
+
+        for (const line of lines) {
+          const parts = line.split(",").map((p) => p.trim());
+          let phone = "";
+          let nameParts = [];
+
+          // Cari index Mobile/Ponsel
+          let phoneIndex = parts.findIndex(
+            (p) =>
+              p.toLowerCase().includes("mobile") ||
+              p.toLowerCase().includes("ponsel")
+          );
+          if (phoneIndex > -1 && parts[phoneIndex + 1]) {
+            phone = parts[phoneIndex + 1].trim();
+
+            // Normalisasi nomor
+            if (phone.startsWith("08")) {
+              phone = "+62" + phone.slice(1);
+            } else if (phone.startsWith("628")) {
+              phone = "+" + phone;
+            }
+
+            // Ambil nama dari kolom sebelum Mobile
+            for (let i = 0; i < phoneIndex; i++) {
+              if (parts[i] && !parts[i].match(/^[\d\+\-\s]+$/)) {
+                nameParts.push(parts[i]);
+              }
+            }
+          }
+
+          // Gabung dan bersihkan nama
+          let finalName = nameParts
+            .join(" ")
+            .replace(/\*/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+          finalName = finalName.replace(/::: ?myContacts/gi, "").trim();
+          if (!finalName) finalName = "(Tanpa Nama)";
+
+          if (phone.startsWith("+")) {
+            const entry = `${finalName} = ${phone}`;
+            outputList.push(entry);
+
+            const isUser = finalName.toLowerCase().startsWith("user");
+            if (isUser) userOnly.push(entry);
+            else nonUser.push(entry);
+          }
+        }
+
+        document.getElementById("output").textContent = outputList.join("\n");
+        document.getElementById(
+          "count"
+        ).textContent = `📦 Total nomor: ${outputList.length}`;
+      }
+
+      function copyOutput() {
+        copyText(document.getElementById("output").textContent);
+      }
+
+      function copyUserOnly() {
+        copyText(userOnly.join("\n"));
+      }
+
+      function copyNonUser() {
+        copyText(nonUser.join("\n"));
+      }
+
+      function copyUserNumbersOnly() {
+        const onlyNumbers = userOnly.map((entry) => entry.split("=")[1].trim());
+        copyText(onlyNumbers.join("\n"));
+      }
+
+      function copyText(text) {
+        navigator.clipboard
+          .writeText(text)
+          .then(() => {
+            alert("✅ Disalin ke clipboard!");
+          })
+          .catch(() => {
+            alert("❌ Gagal menyalin.");
+          });
+      }
+    </script>
+  </body>
+</html>
