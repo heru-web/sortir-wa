@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sortir Nomor WhatsApp</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f4;
+    }
+    textarea, pre {
+      width: 100%;
+      font-family: monospace;
+      font-size: 14px;
+    }
+    textarea {
+      height: 150px;
+    }
+    pre {
+      background: #fff;
+      padding: 10px;
+      border: 1px solid #ccc;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 150px;
+    }
+    button {
+      margin-right: 10px;
+      margin-top: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #count {
+      margin-top: 10px;
+      font-weight: bold;
+      white-space: pre-wrap;
+    }
+    #countryButtons {
+      margin-top: 10px;
+    }
+    .country-btn {
+      margin: 5px 5px 0 0;
+      background-color: #e0e0e0;
+      border: 1px solid #ccc;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Sortir & Copy Nomor WhatsApp</h2>
+  <p>Tempel teks dari <code>title</code> (hasil scraping, dsb):</p>
+
+  <textarea id="inputText" placeholder="Tempel teks di sini..."></textarea><br>
+  <button onclick="sortNumbers()">Urutkan Nomor</button>
+  <button onclick="copyOutput()">Copy Semua</button>
+
+  <div id="count"></div>
+  <div id="countryButtons"></div>
+
+  <h3>Hasil Urutan:</h3>
+  <pre id="output"></pre>
+
+  <script>
+    let sortedFormatted = [];
+    let byCountry = {};
+
+    function sortNumbers() {
+      const text = document.getElementById('inputText').value;
+      const regex = /\+\d[\d\s\-\(\)]*[\d]/g;
+      const matches = text.match(regex) || [];
+
+      const cleaned = matches.map(m => [m.replace(/\s/g, ''), m]);
+      cleaned.sort((a, b) => a[0].localeCompare(b[0]));
+      sortedFormatted = cleaned.map(pair => pair[1]);
+
+      document.getElementById('output').textContent = sortedFormatted.join('\n');
+
+      // Hitung per kode negara
+      byCountry = {};
+      sortedFormatted.forEach(num => {
+        const match = num.match(/^\+(\d+)/);
+        if (match) {
+          const code = '+' + match[1];
+          if (!byCountry[code]) byCountry[code] = [];
+          byCountry[code].push(num);
+        }
+      });
+
+      // Buat ringkasan
+      let summary = `📦 Total nomor ditemukan: ${sortedFormatted.length}\n\n🔢 Jumlah per kode negara:\n`;
+      for (const [code, nums] of Object.entries(byCountry).sort()) {
+        summary += `• ${code} : ${nums.length}\n`;
+      }
+
+      document.getElementById('count').textContent = summary;
+
+      // Buat tombol copy per negara
+      const btnContainer = document.getElementById('countryButtons');
+      btnContainer.innerHTML = '';
+      for (const [code, nums] of Object.entries(byCountry).sort()) {
+        const btn = document.createElement('button');
+        btn.textContent = `Copy ${code} (${nums.length})`;
+        btn.className = 'country-btn';
+        btn.onclick = () => copyText(nums.join('\n'));
+        btnContainer.appendChild(btn);
+      }
+    }
+
+    function copyOutput() {
+      copyText(document.getElementById('output').textContent);
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert('✅ Teks berhasil disalin!');
+      }).catch(() => {
+        alert('❌ Gagal menyalin.');
+      });
+    }
+  </script>
+
+</body>
+</html>
